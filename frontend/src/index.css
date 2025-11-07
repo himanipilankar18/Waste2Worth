@@ -1,0 +1,351 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700;800&display=swap');
+
+/* Fallback fonts for better visibility */
+@font-face {
+  font-family: 'Inter-Fallback';
+  src: local('Arial'), local('Helvetica'), local('sans-serif');
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Waste2Worth Design System - Clean, Calm, and Confident Aesthetic */
+
+@layer base {
+  :root {
+    /* Light Mode - Clean and Calm */
+    --background: 0 0% 100%; /* #FFFFFF - Clean white */
+    --foreground: 0 0% 13%; /* #212121 - Deep gray for readability */
+    
+    /* Primary Brand Colors */
+    --primary: 122 39% 35%; /* #2E7D32 - Deep Green for sustainability */
+    --primary-foreground: 0 0% 100%;
+    --primary-light: 122 39% 45%;
+    --primary-dark: 122 39% 25%;
+    
+    /* Secondary Brand Colors */
+    --secondary: 45 100% 58%; /* #FBC02D - Golden Yellow for warmth */
+    --secondary-foreground: 0 0% 0%;
+    --secondary-light: 45 100% 68%;
+    --secondary-dark: 45 100% 48%;
+    
+    /* Accent Colors */
+    --accent: 0 60% 70%; /* #E57373 - Soft Red for compassion */
+    --accent-foreground: 0 0% 100%;
+    --accent-light: 0 60% 80%;
+    --accent-dark: 0 60% 60%;
+    
+    /* Status Colors */
+    --success: 122 39% 50%; /* #66BB6A - Green for available */
+    --warning: 45 100% 58%; /* #FFF176 - Yellow for claimed */
+    --info: 200 100% 70%; /* #64B5F6 - Blue for in-progress */
+    --muted-status: 0 0% 74%; /* #BDBDBD - Gray for completed */
+    
+    /* UI Colors */
+    --card: 0 0% 96%; /* #F5F5F5 - Card background */
+    --card-foreground: 0 0% 13%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 13%;
+    --muted: 0 0% 46%; /* #757575 - Muted text */
+    --muted-foreground: 0 0% 46%;
+    --border: 0 0% 90%;
+    --input: 0 0% 96%;
+    --ring: 122 39% 35%;
+    
+    /* Trust and Readability */
+    --trust-badge: 122 39% 35%;
+    --trust-text: 0 0% 13%;
+    --readability-bg: 0 0% 100%;
+    
+    /* Shadows - Soft and Trustworthy */
+    --shadow-card: 0 4px 12px -2px hsl(0 0% 0% / 0.1);
+    --shadow-hover: 0 8px 24px -4px hsl(0 0% 0% / 0.15);
+    --shadow-glow: 0 0 20px hsl(122 39% 35% / 0.2);
+    
+    /* Animations - Smooth and Professional */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    
+    --radius: 0.75rem; /* 12px rounded corners */
+  }
+
+  .dark {
+    /* Dark Mode - Professional and Calm */
+    --background: 0 0% 8%; /* Dark background */
+    --foreground: 0 0% 95%; /* Light text */
+    
+    /* Primary Brand Colors - Adjusted for dark mode */
+    --primary: 122 39% 45%; /* Lighter green for dark mode */
+    --primary-foreground: 0 0% 0%;
+    --primary-light: 122 39% 55%;
+    --primary-dark: 122 39% 35%;
+    
+    /* Secondary Brand Colors */
+    --secondary: 45 100% 65%; /* Slightly lighter yellow */
+    --secondary-foreground: 0 0% 0%;
+    --secondary-light: 45 100% 75%;
+    --secondary-dark: 45 100% 55%;
+    
+    /* Accent Colors */
+    --accent: 0 60% 75%; /* Lighter red for dark mode */
+    --accent-foreground: 0 0% 0%;
+    --accent-light: 0 60% 85%;
+    --accent-dark: 0 60% 65%;
+    
+    /* Status Colors - Adjusted for dark mode */
+    --success: 122 39% 60%;
+    --warning: 45 100% 65%;
+    --info: 200 100% 75%;
+    --muted-status: 0 0% 60%;
+    
+    /* UI Colors - Dark mode */
+    --card: 0 0% 12%; /* Dark card background */
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 8%;
+    --popover-foreground: 0 0% 95%;
+    --muted: 0 0% 60%;
+    --muted-foreground: 0 0% 60%;
+    --border: 0 0% 20%;
+    --input: 0 0% 12%;
+    --ring: 122 39% 45%;
+    
+    /* Trust and Readability - Dark mode */
+    --trust-badge: 122 39% 45%;
+    --trust-text: 0 0% 95%;
+    --readability-bg: 0 0% 8%;
+    
+    /* Shadows - Dark mode */
+    --shadow-card: 0 4px 12px -2px hsl(0 0% 0% / 0.3);
+    --shadow-hover: 0 8px 24px -4px hsl(0 0% 0% / 0.4);
+    --shadow-glow: 0 0 20px hsl(122 39% 45% / 0.3);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-inter;
+    font-family: 'Inter', 'Inter-Fallback', 'Open Sans', 'Arial', sans-serif;
+    font-weight: 400;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Poppins', 'Montserrat', 'Arial', sans-serif;
+    font-weight: 600;
+    color: hsl(var(--foreground));
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+  }
+  
+  /* Ensure text is always visible */
+  p, span, div, label {
+    color: hsl(var(--foreground));
+  }
+  
+  /* Fix button text visibility */
+  button {
+    font-weight: 500;
+    color: inherit;
+  }
+  
+  /* Global visibility fixes */
+  .text-visible {
+    color: hsl(var(--foreground)) !important;
+    font-weight: 500;
+  }
+  
+  .text-visible-strong {
+    color: hsl(var(--foreground)) !important;
+    font-weight: 600;
+  }
+  
+  .text-visible-muted {
+    color: hsl(var(--foreground)) !important;
+    opacity: 0.8;
+    font-weight: 400;
+  }
+  
+  /* Ensure all text elements are visible */
+  .card-hover h1,
+  .card-hover h2,
+  .card-hover h3,
+  .card-hover h4,
+  .card-hover h5,
+  .card-hover h6,
+  .card-hover p,
+  .card-hover span,
+  .card-hover div {
+    color: hsl(var(--foreground)) !important;
+  }
+  
+  /* Fix navbar text */
+  nav a,
+  nav button,
+  nav span {
+    color: hsl(var(--foreground)) !important;
+  }
+  
+  /* Fix dropdown text */
+  [role="menuitem"],
+  [role="menuitem"] span {
+    color: hsl(var(--foreground)) !important;
+  }
+}
+
+@layer components {
+  /* Trust Badge Component */
+  .trust-badge {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-light)));
+    color: hsl(var(--primary-foreground));
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius);
+    font-weight: 500;
+    box-shadow: var(--shadow-card);
+  }
+  
+  /* Card with soft shadows and rounded corners */
+  .card-hover {
+    transition: var(--transition-smooth);
+    box-shadow: var(--shadow-card);
+    border-radius: var(--radius);
+    background: hsl(var(--card));
+  }
+  
+  .card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+  }
+  
+  /* Status Tags */
+  .status-available {
+    background: hsl(var(--success));
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  
+  .status-claimed {
+    background: hsl(var(--warning));
+    color: black;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  
+  .status-in-progress {
+    background: hsl(var(--info));
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  
+  .status-completed {
+    background: hsl(var(--muted-status));
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  
+  /* Hero Section with Gradient */
+  .hero-gradient {
+    background: linear-gradient(135deg, hsl(var(--primary) / 0.1), hsl(var(--secondary) / 0.1));
+  }
+  
+  /* Floating animations - subtle and professional */
+  .float-slow {
+    animation: float 6s ease-in-out infinite;
+  }
+  
+  .float-medium {
+    animation: float 4s ease-in-out infinite reverse;
+  }
+  
+  .float-fast {
+    animation: float 3s ease-in-out infinite;
+  }
+  
+  /* Trust-inspiring quote styling */
+  .trust-quote {
+    background: linear-gradient(135deg, hsl(var(--primary) / 0.05), hsl(var(--secondary) / 0.05));
+    border-left: 4px solid hsl(var(--primary));
+    padding: 1.5rem;
+    border-radius: var(--radius);
+    font-style: italic;
+    font-weight: 500;
+  }
+}
+
+@layer utilities {
+  /* Custom animations - Clean and Professional */
+  @keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-10px) rotate(2deg); }
+  }
+  
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  @keyframes slide-up {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  
+  @keyframes gentle-pulse {
+    0%, 100% { 
+      transform: scale(1);
+      box-shadow: 0 0 0 0 hsl(var(--primary) / 0.3);
+    }
+    50% { 
+      transform: scale(1.02);
+      box-shadow: 0 0 20px 5px hsl(var(--primary) / 0);
+    }
+  }
+  
+  /* Utility classes for the new theme */
+  .text-trust {
+    color: hsl(var(--trust-text));
+  }
+  
+  .bg-trust {
+    background: hsl(var(--trust-badge));
+  }
+  
+  .bg-readability {
+    background: hsl(var(--readability-bg));
+  }
+  
+  .shadow-trust {
+    box-shadow: var(--shadow-card);
+  }
+  
+  .shadow-trust-hover {
+    box-shadow: var(--shadow-hover);
+  }
+  
+  .border-trust {
+    border-color: hsl(var(--primary));
+  }
+}
+
+
+
