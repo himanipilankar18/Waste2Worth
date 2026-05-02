@@ -145,7 +145,26 @@ const donationSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    proofOfDelivery: {
+      type: String,
+      default: null,
+    },
     deliveredAt: Date,
+    
+    // ✅ NEW: NGO rating and feedback for donor
+    ngoRating: {
+      type: Number,
+      min: 1,
+      max: 5,
+      default: null,
+    },
+    ngoFeedback: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Feedback cannot exceed 500 characters"],
+      default: null,
+    },
+    ngoRatedAt: Date,
   },
   {
     timestamps: true,

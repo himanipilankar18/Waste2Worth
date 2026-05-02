@@ -18,111 +18,104 @@
 
 @layer base {
   :root {
-    /* Light Mode - Clean and Calm */
-    --background: 0 0% 100%; /* #FFFFFF - Clean white */
-    --foreground: 0 0% 13%; /* #212121 - Deep gray for readability */
+    /* Eco Charcoal Theme */
+    --background: 210 12% 8%; /* #111315 - Eco Charcoal */
+    --foreground: 0 0% 93%; /* #ECECEC - Text primary */
     
-    /* Primary Brand Colors */
-    --primary: 122 39% 35%; /* #2E7D32 - Deep Green for sustainability */
-    --primary-foreground: 0 0% 100%;
-    --primary-light: 122 39% 45%;
-    --primary-dark: 122 39% 25%;
+    /* Primary Brand Colors - Sage Green */
+    --primary: 120 40% 70%; /* #8ECF8F - Sage Green */
+    --primary-foreground: 0 0% 0%;
+    --primary-light: 120 40% 75%; /* Hover */
+    --primary-dark: 120 40% 65%;
     
     /* Secondary Brand Colors */
-    --secondary: 45 100% 58%; /* #FBC02D - Golden Yellow for warmth */
-    --secondary-foreground: 0 0% 0%;
-    --secondary-light: 45 100% 68%;
-    --secondary-dark: 45 100% 48%;
+    --secondary: 0 0% 60%;
+    --secondary-foreground: 0 0% 100%;
+    --secondary-light: 0 0% 70%;
+    --secondary-dark: 0 0% 50%;
     
     /* Accent Colors */
-    --accent: 0 60% 70%; /* #E57373 - Soft Red for compassion */
-    --accent-foreground: 0 0% 100%;
-    --accent-light: 0 60% 80%;
-    --accent-dark: 0 60% 60%;
+    --accent: 120 40% 70%; /* #8ECF8F */
+    --accent-foreground: 0 0% 0%;
+    --accent-light: 120 40% 75%;
+    --accent-dark: 120 40% 65%;
     
     /* Status Colors */
-    --success: 122 39% 50%; /* #66BB6A - Green for available */
-    --warning: 45 100% 58%; /* #FFF176 - Yellow for claimed */
-    --info: 200 100% 70%; /* #64B5F6 - Blue for in-progress */
-    --muted-status: 0 0% 74%; /* #BDBDBD - Gray for completed */
+    --success: 120 40% 70%; /* #8ECF8F - available */
+    --warning: 38 60% 58%; /* #D4A44C - claimed */
+    --info: 200 60% 58%; /* #4C9ED4 - delivered */
+    --muted-status: 0 0% 60%;
     
     /* UI Colors */
-    --card: 0 0% 96%; /* #F5F5F5 - Card background */
-    --card-foreground: 0 0% 13%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 13%;
-    --muted: 0 0% 46%; /* #757575 - Muted text */
-    --muted-foreground: 0 0% 46%;
-    --border: 0 0% 90%;
-    --input: 0 0% 96%;
-    --ring: 122 39% 35%;
+    --card: 210 10% 11%; /* #171A1C - Card surfaces */
+    --card-foreground: 0 0% 93%;
+    --popover: 210 10% 11%;
+    --popover-foreground: 0 0% 93%;
+    --muted: 210 8% 63%; /* Text muted */
+    --muted-foreground: 210 8% 63%;
+    --border: 210 10% 20%; /* Borders */
+    --input: 210 10% 11%;
+    --ring: 120 40% 70%;
     
     /* Trust and Readability */
-    --trust-badge: 122 39% 35%;
-    --trust-text: 0 0% 13%;
-    --readability-bg: 0 0% 100%;
+    --trust-badge: 120 40% 70%;
+    --trust-text: 0 0% 93%;
+    --readability-bg: 210 12% 8%;
     
     /* Shadows - Soft and Trustworthy */
-    --shadow-card: 0 4px 12px -2px hsl(0 0% 0% / 0.1);
-    --shadow-hover: 0 8px 24px -4px hsl(0 0% 0% / 0.15);
-    --shadow-glow: 0 0 20px hsl(122 39% 35% / 0.2);
+    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+    --shadow-hover: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --shadow-glow: 0 0 20px rgba(142, 207, 143, 0.25);
     
     /* Animations - Smooth and Professional */
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-bounce: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    --transition-smooth: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
     
     --radius: 0.75rem; /* 12px rounded corners */
   }
 
   .dark {
-    /* Dark Mode - Professional and Calm */
-    --background: 0 0% 8%; /* Dark background */
-    --foreground: 0 0% 95%; /* Light text */
+    /* Same as root - always dark theme */
+    --background: 210 12% 8%; /* #111315 - Eco Charcoal */
+    --foreground: 0 0% 93%; /* #ECECEC - Text primary */
     
-    /* Primary Brand Colors - Adjusted for dark mode */
-    --primary: 122 39% 45%; /* Lighter green for dark mode */
+    --primary: 120 40% 70%; /* #8ECF8F - Sage Green */
     --primary-foreground: 0 0% 0%;
-    --primary-light: 122 39% 55%;
-    --primary-dark: 122 39% 35%;
+    --primary-light: 120 40% 75%;
+    --primary-dark: 120 40% 65%;
     
-    /* Secondary Brand Colors */
-    --secondary: 45 100% 65%; /* Slightly lighter yellow */
-    --secondary-foreground: 0 0% 0%;
-    --secondary-light: 45 100% 75%;
-    --secondary-dark: 45 100% 55%;
+    --secondary: 0 0% 60%;
+    --secondary-foreground: 0 0% 100%;
+    --secondary-light: 0 0% 70%;
+    --secondary-dark: 0 0% 50%;
     
-    /* Accent Colors */
-    --accent: 0 60% 75%; /* Lighter red for dark mode */
+    --accent: 120 40% 70%;
     --accent-foreground: 0 0% 0%;
-    --accent-light: 0 60% 85%;
-    --accent-dark: 0 60% 65%;
+    --accent-light: 120 40% 75%;
+    --accent-dark: 120 40% 65%;
     
-    /* Status Colors - Adjusted for dark mode */
-    --success: 122 39% 60%;
-    --warning: 45 100% 65%;
-    --info: 200 100% 75%;
+    --success: 120 40% 70%; /* #8ECF8F */
+    --warning: 38 60% 58%; /* #D4A44C */
+    --info: 200 60% 58%; /* #4C9ED4 */
     --muted-status: 0 0% 60%;
     
-    /* UI Colors - Dark mode */
-    --card: 0 0% 12%; /* Dark card background */
-    --card-foreground: 0 0% 95%;
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 95%;
-    --muted: 0 0% 60%;
-    --muted-foreground: 0 0% 60%;
-    --border: 0 0% 20%;
-    --input: 0 0% 12%;
-    --ring: 122 39% 45%;
+    --card: 210 10% 11%; /* #171A1C - Card surfaces */
+    --card-foreground: 0 0% 93%;
+    --popover: 210 10% 11%;
+    --popover-foreground: 0 0% 93%;
+    --muted: 210 8% 63%;
+    --muted-foreground: 210 8% 63%;
+    --border: 210 10% 20%;
+    --input: 210 10% 11%;
+    --ring: 120 40% 70%;
     
-    /* Trust and Readability - Dark mode */
-    --trust-badge: 122 39% 45%;
-    --trust-text: 0 0% 95%;
-    --readability-bg: 0 0% 8%;
+    --trust-badge: 120 40% 70%;
+    --trust-text: 0 0% 93%;
+    --readability-bg: 210 12% 8%;
     
-    /* Shadows - Dark mode */
-    --shadow-card: 0 4px 12px -2px hsl(0 0% 0% / 0.3);
-    --shadow-hover: 0 8px 24px -4px hsl(0 0% 0% / 0.4);
-    --shadow-glow: 0 0 20px hsl(122 39% 45% / 0.3);
+    --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+    --shadow-hover: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+    --shadow-glow: 0 0 20px rgba(142, 207, 143, 0.25);
   }
 }
 
@@ -132,7 +125,7 @@
   }
 
   body {
-    @apply bg-background text-foreground font-inter;
+    @apply bg-[#111315] text-[#ECECEC] font-inter;
     font-family: 'Inter', 'Inter-Fallback', 'Open Sans', 'Arial', sans-serif;
     font-weight: 400;
     line-height: 1.6;
@@ -216,21 +209,22 @@
   
   /* Card with soft shadows and rounded corners */
   .card-hover {
-    transition: var(--transition-smooth);
-    box-shadow: var(--shadow-card);
-    border-radius: var(--radius);
+    transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+    border-radius: 0.75rem; /* rounded-xl */
     background: hsl(var(--card));
   }
   
   .card-hover:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
   }
   
-  /* Status Tags */
+  /* Status Tags - New Design System */
   .status-available {
-    background: hsl(var(--success));
-    color: white;
+    background: rgba(142, 207, 143, 0.2);
+    color: #8ECF8F;
+    border: 1px solid rgba(142, 207, 143, 0.4);
     padding: 0.25rem 0.75rem;
     border-radius: 9999px;
     font-size: 0.875rem;
@@ -238,26 +232,29 @@
   }
   
   .status-claimed {
-    background: hsl(var(--warning));
-    color: black;
+    background: rgba(212, 164, 76, 0.2);
+    color: #D4A44C;
+    border: 1px solid rgba(212, 164, 76, 0.4);
     padding: 0.25rem 0.75rem;
     border-radius: 9999px;
     font-size: 0.875rem;
     font-weight: 500;
   }
   
-  .status-in-progress {
-    background: hsl(var(--info));
-    color: white;
+  .status-delivered {
+    background: rgba(76, 158, 212, 0.2);
+    color: #4C9ED4;
+    border: 1px solid rgba(76, 158, 212, 0.4);
     padding: 0.25rem 0.75rem;
     border-radius: 9999px;
     font-size: 0.875rem;
     font-weight: 500;
   }
   
-  .status-completed {
-    background: hsl(var(--muted-status));
-    color: white;
+  .status-picked_up {
+    background: rgba(76, 158, 212, 0.2);
+    color: #4C9ED4;
+    border: 1px solid rgba(76, 158, 212, 0.4);
     padding: 0.25rem 0.75rem;
     border-radius: 9999px;
     font-size: 0.875rem;

@@ -22,7 +22,7 @@ const reportSchema = new mongoose.Schema({
   },
   status: { 
     type: String, 
-    enum: ["open", "reviewed", "resolved"], 
+    enum: ["open", "reviewed", "resolved", "ignored"], 
     default: "open" 
   }
 }, { timestamps: true });

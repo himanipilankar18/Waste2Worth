@@ -7,7 +7,9 @@ import {
   getAllDonations,
   getAllClaims,
   approveDonorDisable,
-  rejectDonorDisable
+  rejectDonorDisable,
+  disableDonor,
+  ignoreReport
 } from "../controllers/adminController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 import { requireRole } from "../middleware/roleMiddleware.js";
@@ -39,6 +41,10 @@ router.get("/reports", getAllReports);
 // Donor disable requests
 router.post("/donor-disable/:donorId/approve", approveDonorDisable);
 router.post("/donor-disable/:donorId/reject", rejectDonorDisable);
+
+// Report management
+router.post("/reports/:reportId/ignore", ignoreReport);
+router.post("/donors/:donorId/disable", disableDonor);
 
 export default router;
 

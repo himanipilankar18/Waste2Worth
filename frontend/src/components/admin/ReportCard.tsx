@@ -13,63 +13,121 @@ interface ReportCardProps {
     reportCount: number;
     lastReportDate: string;
     donorId?: string;
+    ngoId?: string;
+    donationId?: string;
+    status?: "open" | "reviewed" | "resolved" | "ignored";
+    donation?: any;
+    ngo?: any;
+    donor?: any;
   };
-  onReviewAccount?: (donorId: string) => void;
+  onDisableDonor?: (donorId: string) => void;
+  onIgnoreReport?: (reportId: string) => void;
 }
 
-const ReportCard = ({ report, onReviewAccount }: ReportCardProps) => {
-  const needsReview = report.reportCount >= 5;
+const ReportCard = ({ report, onDisableDonor, onIgnoreReport }: ReportCardProps) => {
+  const isOpen = report.status === "open" || !report.status;
+  const isIgnored = report.status === "ignored";
+  const isResolved = report.status === "resolved";
 
   return (
-    <Card className={`card-hover border-border/50 shadow-sm transition-all ${needsReview ? 'border-orange-500 bg-orange-50/50 dark:bg-orange-900/10' : ''}`}>
+    <Card className={`card-hover border-border/50 shadow-sm transition-all ${isOpen ? 'border-red-500 bg-red-50/50 dark:bg-red-900/10' : isIgnored ? 'border-gray-300 bg-gray-50/50 dark:bg-gray-900/10' : ''}`}>
       <CardHeader>
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <div className={`p-2 rounded-full ${needsReview ? 'bg-orange-100 dark:bg-orange-900' : 'bg-red-100 dark:bg-red-900'}`}>
-              <AlertTriangle className={`w-5 h-5 ${needsReview ? 'text-orange-600 dark:text-orange-400' : 'text-red-600 dark:text-red-400'}`} />
+            <div className={`p-2 rounded-full ${isOpen ? 'bg-red-100 dark:bg-red-900' : isIgnored ? 'bg-gray-100 dark:bg-gray-900' : 'bg-green-100 dark:bg-green-900'}`}>
+              <AlertTriangle className={`w-5 h-5 ${isOpen ? 'text-red-600 dark:text-red-400' : isIgnored ? 'text-gray-600 dark:text-gray-400' : 'text-green-600 dark:text-green-400'}`} />
             </div>
             <div>
               <CardTitle className="text-lg font-heading">
-                {report.reportedDonor || report.donationTitle}
+                Report #{report.id.slice(-8)}
               </CardTitle>
               <p className="text-sm text-muted-foreground mt-1 font-body">
-                Reported by: {report.reportedBy}
+                Reported by: {report.reportedBy} (NGO)
               </p>
             </div>
           </div>
-          <Badge variant={needsReview ? "destructive" : "outline"} className="font-body">
-            {report.reportCount} Reports
+          <Badge variant={isOpen ? "destructive" : isIgnored ? "outline" : "default"} className="font-body">
+            {report.status || "open"}
           </Badge>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
+        <div className="space-y-4">
+          {/* Donor Info */}
+          <div className="flex items-center gap-2 text-sm">
+            <User className="w-4 h-4 text-muted-foreground" />
+            <span className="font-medium">Donor:</span>
+            <span>{report.reportedDonor || report.donor?.name || "Unknown"}</span>
+            {report.donor?.email && (
+              <span className="text-muted-foreground">({report.donor.email})</span>
+            )}
+          </div>
+
+          {/* Donation Info */}
+          {report.donation && (
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-sm">
+                <Package className="w-4 h-4 text-muted-foreground" />
+                <span className="font-medium">Donation:</span>
+                <span>{report.donationTitle || report.donation.title || "Unknown"}</span>
+              </div>
+              {report.donation.description && (
+                <p className="text-sm text-muted-foreground ml-6">{report.donation.description}</p>
+              )}
+              <div className="flex gap-4 text-xs text-muted-foreground ml-6">
+                {report.donation.category && <span>Category: {report.donation.category}</span>}
+                {report.donation.quantity && <span>Quantity: {report.donation.quantity}</span>}
+              </div>
+            </div>
+          )}
+
+          {/* Reason */}
           <div className="text-sm text-muted-foreground font-body">
             <p><strong className="text-foreground">Reason:</strong> {report.reason}</p>
           </div>
           
           <div className="flex items-center gap-2 text-xs text-muted-foreground font-body">
             <Flag className="w-3 h-3" />
-            <span>Last reported: {new Date(report.lastReportDate).toLocaleDateString()}</span>
+            <span>Reported on: {new Date(report.lastReportDate).toLocaleDateString()}</span>
           </div>
 
-          {needsReview && report.donorId && (
-            <div className="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 rounded-lg p-3 flex items-center justify-between">
+          {/* Actions */}
+          {isOpen && report.donorId && (
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3 space-y-2">
               <div className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                <span className="text-sm text-orange-800 dark:text-orange-200 font-body">
-                  This donor has 5+ reports and needs review.
+                <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400" />
+                <span className="text-sm text-red-800 dark:text-red-200 font-body">
+                  Action Required: Review this report
                 </span>
               </div>
-              {onReviewAccount && (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => onReviewAccount(report.donorId!)}
-                >
-                  Review Account
-                </Button>
-              )}
+              <div className="flex gap-2">
+                {onDisableDonor && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => onDisableDonor(report.donorId!)}
+                  >
+                    Disable Donor Account
+                  </Button>
+                )}
+                {onIgnoreReport && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onIgnoreReport(report.id)}
+                  >
+                    Mark as Valid/Ignore
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {isIgnored && (
+            <div className="bg-gray-50 dark:bg-gray-900/20 border border-gray-200 dark:border-gray-800 rounded-lg p-3">
+              <span className="text-sm text-gray-800 dark:text-gray-200 font-body">
+                This report has been reviewed and marked as valid/ignored.
+              </span>
             </div>
           )}
         </div>

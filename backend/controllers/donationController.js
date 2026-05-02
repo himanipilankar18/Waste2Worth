@@ -160,7 +160,7 @@ Reject if the image shows a weapon, bomb, knife, explosives, acid bottle or drug
        ✅ SAVE DONATION
     --------------------------------------------------------- */
     const donation = await Donation.create({
-      donor: req.user.id,
+      donor: req.user._id,
       title: title.trim(),
       description: description?.trim(),
       category: normalizedCategory,
@@ -188,9 +188,11 @@ Reject if the image shows a weapon, bomb, knife, explosives, acid bottle or drug
 
 export const getDonations = async (req, res) => {
   try {
+    // Fetch all donations - no filtering by user or status
+    // NGOs should see all available donations, donors see their own via /mine
     const docs = await Donation.find()
       .populate("donor", "name email")
-      .populate("claimedBy", "name email")
+      .populate("claimedBy", "name email organizationName")
       .sort({ createdAt: -1 });
 
     const formatted = docs.map((d) => {
@@ -200,7 +202,8 @@ export const getDonations = async (req, res) => {
     });
 
     res.json(formatted);
-  } catch {
+  } catch (err) {
+    console.error("Error fetching donations:", err);
     res.status(500).json({ message: "Error fetching donations" });
   }
 };
@@ -228,6 +231,44 @@ export const getMyDonations = async (req, res) => {
       .populate("claimedBy", "name email")
       .sort({ createdAt: -1 });
 
+    // Fetch NGOProfile for claimedBy users to get organizationName
+    const NGOProfile = (await import("../models/ngoProfile.js")).default;
+    const formatted = await Promise.all(docs.map(async (d) => {
+      const obj = d.toObject({ virtuals: true });
+      obj.allImageUrls = buildAllImageUrls(obj, req);
+      // Ensure deliveryProofs and pickupProofs are included
+      obj.deliveryProofs = d.deliveryProofs || [];
+      obj.pickupProofs = d.pickupProofs || [];
+      
+      // If claimedBy exists, fetch NGOProfile to get organizationName
+      if (d.claimedBy && d.claimedBy._id) {
+        const ngoProfile = await NGOProfile.findOne({ user: d.claimedBy._id });
+        if (ngoProfile && ngoProfile.organizationName) {
+          obj.claimedBy = {
+            ...obj.claimedBy,
+            organizationName: ngoProfile.organizationName
+          };
+        }
+      }
+      
+      return obj;
+    }));
+
+    res.json(formatted);
+  } catch (err) {
+    console.error("Error fetching my donations:", err);
+    res.status(500).json({ message: "Error fetching donations" });
+  }
+};
+
+// Get claimed donations for current NGO user
+export const getClaimedDonations = async (req, res) => {
+  try {
+    const docs = await Donation.find({ claimedBy: req.user._id })
+      .populate("donor", "name email")
+      .populate("claimedBy", "name email")
+      .sort({ createdAt: -1 });
+
     const formatted = docs.map((d) => {
       const obj = d.toObject({ virtuals: true });
       obj.allImageUrls = buildAllImageUrls(obj, req);
@@ -235,8 +276,9 @@ export const getMyDonations = async (req, res) => {
     });
 
     res.json(formatted);
-  } catch {
-    res.status(500).json({ message: "Error fetching donations" });
+  } catch (err) {
+    console.error("Error fetching claimed donations:", err);
+    res.status(500).json({ message: "Error fetching claimed donations" });
   }
 };
 
@@ -244,7 +286,7 @@ export const updateDonation = async (req, res) => {
   try {
     const donation = await Donation.findById(req.params.id);
     if (!donation) return res.status(404).json({ message: "Donation not found" });
-    if (donation.donor.toString() !== req.user.id) return res.status(403).json({ message: "Not authorized" });
+    if (donation.donor.toString() !== req.user._id.toString()) return res.status(403).json({ message: "Not authorized" });
 
     const { title, description, category, expiryDate, quantity, location, pickupDescription } = req.body;
 
@@ -276,7 +318,7 @@ export const deleteDonation = async (req, res) => {
   try {
     const donation = await Donation.findById(req.params.id);
     if (!donation) return res.status(404).json({ message: "Donation not found" });
-    if (donation.donor.toString() !== req.user.id) return res.status(403).json({ message: "Not authorized" });
+    if (donation.donor.toString() !== req.user._id.toString()) return res.status(403).json({ message: "Not authorized" });
 
     await donation.deleteOne();
     res.json({ message: "Donation deleted" });
@@ -368,18 +410,85 @@ export const markAsDelivered = async (req, res) => {
     const donation = await Donation.findById(req.params.id);
     if (!donation) return res.status(404).json({ message: "Donation not found" });
 
+    // Verify NGO is the one who claimed it
+    if (donation.claimedBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: "Only the NGO who claimed this donation can mark it as delivered" });
+    }
+
+    // Verify status must be "picked_up" before allowing delivery
+    if (donation.status !== "picked_up") {
+      return res.status(400).json({ message: "Donation must be in 'picked_up' status before marking as delivered" });
+    }
+
+    // Rating is mandatory when marking as delivered
+    const rating = req.body.rating ? parseInt(req.body.rating) : null;
+    const feedback = req.body.feedback || req.body.comment || null;
+
+    if (!rating || rating < 1 || rating > 5) {
+      return res.status(400).json({ message: "Rating (1-5) is required when marking as delivered" });
+    }
+
+    // Store delivery proof images if provided
+    if (req.files && req.files.length > 0) {
+      donation.deliveryProofs = req.files.map(file => `/uploads/proofs/deliveries/${file.filename}`);
+      // Store first proof as proofOfDelivery for easy access
+      donation.proofOfDelivery = donation.deliveryProofs[0];
+    }
+
+    // Save rating and feedback in donation
+    donation.ngoRating = rating;
+    donation.ngoFeedback = feedback?.trim() || null;
+    donation.ngoRatedAt = new Date();
     donation.status = "delivered";
     donation.deliveredAt = new Date();
     await donation.save();
 
+    // Also update donor's user profile with review
+    const User = (await import("../models/user.js")).default;
+    const donor = await User.findById(donation.donor);
+    if (donor) {
+      // Check if already reviewed this donation
+      const existingReviewIndex = donor.reviews.findIndex(r => 
+        r.donationId && r.donationId.toString() === donation._id.toString()
+      );
+      
+      if (existingReviewIndex >= 0) {
+        // Update existing review
+        donor.reviews[existingReviewIndex] = {
+          rating,
+          comment: feedback?.trim() || "",
+          ngoId: req.user._id,
+          donationId: donation._id,
+          createdAt: donor.reviews[existingReviewIndex].createdAt || new Date(),
+        };
+      } else {
+        // Add new review
+        donor.reviews.push({
+          rating,
+          comment: feedback?.trim() || "",
+          ngoId: req.user._id,
+          donationId: donation._id,
+        });
+      }
+
+      // Recalculate average rating
+      if (donor.reviews.length > 0) {
+        const totalRating = donor.reviews.reduce((sum, r) => sum + r.rating, 0);
+        donor.averageRating = totalRating / donor.reviews.length;
+      }
+
+      await donor.save();
+    }
+
     // Create notification for donor
     await Notification.create({
       user: donation.donor,
-      message: `Your donation '${donation.title}' has been delivered successfully.`
+      message: `Your donated item has been successfully delivered. Thank you for your contribution ❤️`
     });
 
     res.json({ message: "Delivery confirmed", donation });
-  } catch {
+  } catch (err) {
+    console.error("Mark as delivered error:", err);
     res.status(500).json({ message: "Error confirming delivery" });
   }
 };

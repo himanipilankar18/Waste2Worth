@@ -5,6 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { donationAPI } from '@/services/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { toast } from '@/hooks/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Loader2 } from 'lucide-react';
 
 const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
 
@@ -31,16 +34,55 @@ const DonationDetails = () => {
   }, [id]);
 
   const handleDelete = async () => {
-    if (!confirm('Delete this donation? This cannot be undone.')) return;
+    if (!window.confirm('Delete this donation? This cannot be undone.')) return;
     try {
       await donationAPI.deleteDonation(id!);
+      toast({
+        title: "Success",
+        description: "Donation deleted successfully",
+      });
       navigate(-1);
     } catch (e: any) {
-      alert(e.message || 'Failed to delete');
+      toast({
+        title: "Error",
+        description: e.message || 'Failed to delete donation',
+        variant: "destructive",
+      });
     }
   };
 
-  if (loading) return <div className="container mx-auto max-w-4xl p-6">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="mx-auto w-full max-w-5xl space-y-6">
+          <Card className="bg-[#171A1C] border-[#262C35]">
+            <CardContent className="p-0">
+              <Skeleton className="w-full aspect-video max-h-[520px]" />
+            </CardContent>
+          </Card>
+          <div className="bg-[#171A1C] border border-[#262C35] rounded-xl p-6 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <Skeleton className="h-9 w-64" />
+              <Skeleton className="h-6 w-20 rounded-full" />
+            </div>
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-40" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-4 w-36" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (error) return <div className="container mx-auto max-w-4xl p-6 text-red-500">{error}</div>;
   if (!donation) return null;
 

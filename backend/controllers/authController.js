@@ -20,6 +20,16 @@ export const registerUser = async (req, res) => {
       return res.status(400).json({ message: "All fields are required" });
     }
 
+    // Prevent admin registration
+    if (role === "admin") {
+      return res.status(400).json({ message: "Admin registration is not allowed" });
+    }
+
+    // Prevent using admin email
+    if (email === "admin@gmail.com") {
+      return res.status(400).json({ message: "This email is reserved" });
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser)
       return res.status(400).json({ message: "Email already exists" });
@@ -62,6 +72,29 @@ export const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
+    // Handle admin login separately (fixed credentials)
+    if (email === "admin@gmail.com" && password === "adminpass") {
+      // Create admin token
+      const adminUser = {
+        id: "admin",
+        role: "admin",
+        email: "admin@gmail.com",
+        name: "Admin"
+      };
+      const token = jwt.sign(
+        { id: "admin", role: "admin" },
+        process.env.JWT_SECRET,
+        { expiresIn: "7d" }
+      );
+
+      return res.status(200).json({
+        message: "Admin login successful",
+        token: token,
+        user: adminUser,
+      });
+    }
+
+    // Regular user login
     const user = await User.findOne({ email });
     if (!user) return res.status(400).json({ message: "Invalid credentials" });
 
@@ -71,19 +104,9 @@ export const loginUser = async (req, res) => {
 
     const token = generateToken(user);
 
-    const isLocal = req.hostname === "localhost" || req.hostname === "127.0.0.1";
-
-res.cookie("token", token, {
-  httpOnly: true,
-  secure: false,         // keep false on localhost
-  sameSite: "none",      // 🔥 this is the fix
-  path: "/",             // ensure cookie is readable on all routes
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-});
-
-
     return res.status(200).json({
       message: "Login successful",
+      token: token,
       user: {
         id: user._id,
         name: user.name,

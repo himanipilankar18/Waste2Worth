@@ -1,31 +1,56 @@
 // API Service Functions - Centralized API calls
+import axios from 'axios';
+
 const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
 
+// Create shared axios instance with token interceptor
+export const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
-
-
-// Generic API call function
-const apiCall = async (endpoint: string, options: RequestInit = {}) => {
-  const url = `${API_BASE_URL}${endpoint}`;
-  const config: RequestInit = {
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-    ...options,
-  };
-
-  try {
-    const response = await fetch(url, config);
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+// Request interceptor to add token from localStorage
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("token");
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    return await response.json();
-  } catch (error) {
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Response interceptor for error handling
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Token expired or invalid - clear it
+      localStorage.removeItem("token");
+    }
+    return Promise.reject(error);
+  }
+);
+
+// Generic API call function using shared axios instance
+const apiCall = async (endpoint: string, options: any = {}) => {
+  try {
+    const response = await api({
+      url: endpoint,
+      method: options.method || 'GET',
+      data: options.body ? JSON.parse(options.body) : options.data,
+      params: options.params,
+      ...options,
+    });
+    return response.data;
+  } catch (error: any) {
     console.error(`API call failed for ${endpoint}:`, error);
-    throw error;
+    throw new Error(error.response?.data?.message || error.message || `HTTP error! status: ${error.response?.status}`);
   }
 };
 
@@ -33,22 +58,8 @@ const apiCall = async (endpoint: string, options: RequestInit = {}) => {
 export const authAPI = {
   // Login user
   login: async (data: { email: string; password: string }) => {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
-      method: "POST",
-      credentials: "include", // ✅ Allows cookie storage
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(data),
-    });
-
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(result.message || "Login failed");
-    }
-
-    return result;
+    const response = await api.post('/auth/login', data);
+    return response.data;
   },
   // Get current user
   getMe: () => apiCall('/auth/me'),
@@ -67,47 +78,47 @@ export const donationAPI = {
   getDonationById: (id: string) => apiCall(`/api/donations/${id}`),
 
   createDonation: (data: FormData) =>
-    fetch(`${API_BASE_URL}/api/donations`, {
-      method: "POST",
-      credentials: "include",
-      body: data,
+    api.post('/api/donations', data, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     }),
 
   updateDonation: (id: string, data: FormData) =>
-    fetch(`${API_BASE_URL}/api/donations/${id}`, {
-      method: "PUT",
-      credentials: "include",
-      body: data,
+    api.put(`/api/donations/${id}`, data, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     }),
 
   deleteDonation: (id: string) =>
     apiCall(`/api/donations/${id}`, { method: "DELETE" }),
 
   // ✅ NGO Proof Upload APIs (Fixed endpoints)
-  confirmPickup: (donationId: string, files: File[]) => {
+  confirmPickup: async (donationId: string, files: File[]) => {
     const form = new FormData();
     files.forEach((f) => form.append("proofs", f));
-    return fetch(`${API_BASE_URL}/api/donations/${donationId}/pickup-proof`, {
-      method: "POST",
-      credentials: "include",
-      body: form,
-    }).then(async (r) => {
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Failed to confirm pickup");
-      return r.json();
+    const response = await api.post(`/api/donations/${donationId}/pickup-proof`, form, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     });
+    return response.data;
   },
 
-  confirmDelivery: (donationId: string, files: File[]) => {
+  confirmDelivery: async (donationId: string, files: File[], rating: number, feedback?: string) => {
     const form = new FormData();
     files.forEach((f) => form.append("proofs", f));
-    return fetch(`${API_BASE_URL}/api/donations/${donationId}/delivery-proof`, {
-      method: "POST",
-      credentials: "include",
-      body: form,
-    }).then(async (r) => {
-      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || "Failed to confirm delivery");
-      return r.json();
+    form.append("rating", rating.toString());
+    if (feedback) {
+      form.append("feedback", feedback);
+    }
+    const response = await api.post(`/api/donations/${donationId}/delivery-proof`, form, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     });
+    return response.data;
   },
 
   // ✅ New: Get proof images (for donor/admin)
@@ -345,7 +356,10 @@ export const adminAPI = {
   getReports: () => apiCall('/api/admin/reports'),
 
   // Disable donor
-  disableDonor: (donorId: string) => apiCall(`/api/admin/donor-disable/${donorId}/approve`, { method: 'POST' }),
+  disableDonor: (donorId: string) => apiCall(`/api/admin/donors/${donorId}/disable`, { method: 'POST' }),
+
+  // Ignore report
+  ignoreReport: (reportId: string) => apiCall(`/api/admin/reports/${reportId}/ignore`, { method: 'POST' }),
 
   // Get analytics
   getAnalytics: (params?: { startDate?: string; endDate?: string; category?: string; role?: string }) => {

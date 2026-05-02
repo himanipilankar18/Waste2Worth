@@ -12,7 +12,6 @@ import { Recycle, Loader2 } from 'lucide-react';
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('donor');
   const [isLoading, setIsLoading] = useState(false);
   
   const { login } = useAuth();
@@ -23,23 +22,26 @@ const Login = () => {
     setIsLoading(true);
 
     try {
+      // Login (handles both admin and regular users)
       await login(email, password);
+      
+      // Get user role from localStorage (set by login function)
+      const userStr = localStorage.getItem('user');
+      const user = userStr ? JSON.parse(userStr) : null;
+      const userRole = user?.role || 'donor';
+      
       toast({
-        title: "Welcome back!",
+        title: userRole === 'admin' ? "Welcome Admin!" : "Welcome back!",
         description: "You've been successfully logged in.",
       });
       
       // Navigate based on role
-      switch (role) {
-        case 'donor':
-          navigate('/donor-dashboard');
-          break;
-        case 'ngo':
-          navigate('/ngo-dashboard');
-          break;
-        case 'admin':
-          navigate('/admin');
-          break;
+      if (userRole === 'admin') {
+        navigate('/admin');
+      } else if (userRole === 'ngo') {
+        navigate('/ngo-dashboard');
+      } else {
+        navigate('/donor-dashboard');
       }
     } catch (error) {
       toast({
@@ -102,19 +104,6 @@ const Login = () => {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Select value={role} onValueChange={(value: UserRole) => setRole(value)}>
-                  <SelectTrigger className="bg-input border-border/50">
-                    <SelectValue placeholder="Select your role" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="donor">Donor</SelectItem>
-                    <SelectItem value="ngo">NGO</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
 
               <Button 
                 type="submit" 

@@ -6,22 +6,26 @@ import { Flag } from "lucide-react";
 
 // Type for backend report data
 type RawReport = {
-  _id: string;
+  reportId: string;
+  _id?: string;
   reason: string;
-  status: "open" | "reviewed" | "resolved";
-  reportCount?: number;
+  status: "open" | "reviewed" | "resolved" | "ignored";
   timestamp?: string;
   createdAt?: string;
-  donor?: { _id: string; name?: string };
+  donor?: { id?: string; _id?: string; name?: string; email?: string };
+  ngo?: { id?: string; _id?: string; name?: string; email?: string };
+  donation?: { 
+    id?: string; 
+    _id?: string; 
+    title?: string; 
+    description?: string;
+    category?: string;
+    quantity?: number;
+    location?: any;
+  };
   donorId?: string;
-  donation?: { title: string };
-  reportedItem?: { title: string };
-  reporterType?: "NGO" | "Donor";
-  reportedBy?: string;
-  donorName?: string;
-  ngoName?: string;
-  donationTitle?: string;
-  lastReportDate?: string;
+  ngoId?: string;
+  donationId?: string;
 };
 
 // Type for frontend ReportCard
@@ -34,13 +38,17 @@ export type ReportCardData = {
   reportCount: number;
   lastReportDate: string;
   donorId?: string;
-  status?: "open" | "reviewed" | "resolved";
+  ngoId?: string;
+  donationId?: string;
+  status?: "open" | "reviewed" | "resolved" | "ignored";
+  donation?: any;
+  ngo?: any;
+  donor?: any;
 };
 
 const Reports = () => {
   const [reports, setReports] = useState<RawReport[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterType, setFilterType] = useState("All");
   const [filterStatus, setFilterStatus] = useState("All");
 
   useEffect(() => {
@@ -65,40 +73,65 @@ const Reports = () => {
     }
   };
 
-  const handleReviewAccount = async (donorId: string) => {
+  const handleDisableDonor = async (donorId: string) => {
+    if (!confirm("Are you sure you want to disable this donor account? This action cannot be undone.")) {
+      return;
+    }
     try {
       await adminAPI.disableDonor(donorId);
       toast({
         title: "Success",
-        description: "Donor account has been reviewed",
+        description: "Donor account has been disabled and removed",
       });
       fetchReports();
     } catch (err: any) {
-      console.error("Error reviewing account:", err);
+      console.error("Error disabling donor:", err);
       toast({
         title: "Error",
-        description: "Could not review account",
+        description: err.response?.data?.message || "Could not disable donor",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleIgnoreReport = async (reportId: string) => {
+    try {
+      await adminAPI.ignoreReport(reportId);
+      toast({
+        title: "Success",
+        description: "Report marked as ignored",
+      });
+      fetchReports();
+    } catch (err: any) {
+      console.error("Error ignoring report:", err);
+      toast({
+        title: "Error",
+        description: err.response?.data?.message || "Could not ignore report",
         variant: "destructive",
       });
     }
   };
 
   const filteredReports = reports.filter((report) => {
-    const typeMatch = filterType === "All" || report.reporterType === filterType;
     const statusMatch = filterStatus === "All" || report.status === filterStatus;
-    return typeMatch && statusMatch;
+    return statusMatch;
   });
 
   const formatReport = (report: RawReport): ReportCardData => ({
-    id: report._id,
-    reportedBy: report.reporterType || report.reportedBy || report.ngoName || "Unknown",
-    reportedDonor: report.donorName || report.reportedDonor || report.donor?.name,
-    donationTitle: report.donationTitle || report.reportedItem?.title || report.donation?.title,
+    id: report.reportId || report._id || "",
+    reportedBy: report.ngo?.name || "Unknown NGO",
+    reportedDonor: report.donor?.name || "Unknown Donor",
+    donationTitle: report.donation?.title || "Unknown Donation",
     reason: report.reason,
-    reportCount: report.reportCount || 1,
-    lastReportDate: report.lastReportDate || report.timestamp || report.createdAt || "",
-    donorId: report.donorId || report.donor?._id,
+    reportCount: 1,
+    lastReportDate: report.timestamp || report.createdAt || "",
+    donorId: report.donorId || report.donor?.id || report.donor?._id,
+    ngoId: report.ngoId || report.ngo?.id || report.ngo?._id,
+    donationId: report.donationId || report.donation?.id || report.donation?._id,
     status: report.status,
+    donation: report.donation,
+    ngo: report.ngo,
+    donor: report.donor,
   });
 
   return (
@@ -114,16 +147,12 @@ const Reports = () => {
 
       {/* Filters */}
       <div className="flex gap-4 mb-6">
-        <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="form-select">
-          <option value="All">All Types</option>
-          <option value="NGO">NGO</option>
-          <option value="Donor">Donor</option>
-        </select>
         <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="form-select">
           <option value="All">All Status</option>
           <option value="open">Open</option>
           <option value="reviewed">Reviewed</option>
           <option value="resolved">Resolved</option>
+          <option value="ignored">Ignored</option>
         </select>
       </div>
 
@@ -139,9 +168,10 @@ const Reports = () => {
         <div className="space-y-4">
           {filteredReports.map((report) => (
             <ReportCard
-              key={report._id}
+              key={report.reportId || report._id}
               report={formatReport(report)}
-              onReviewAccount={handleReviewAccount}
+              onDisableDonor={handleDisableDonor}
+              onIgnoreReport={handleIgnoreReport}
             />
           ))}
         </div>

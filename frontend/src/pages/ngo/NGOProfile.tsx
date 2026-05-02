@@ -4,6 +4,7 @@ import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/use-toast";
+import { api } from "@/services/api";
 
 const NGOProfile = () => {
   const { ngo, loading, refreshNGO } = useNGO();
@@ -26,13 +27,7 @@ const NGOProfile = () => {
 
   const handleSave = async () => {
     try {
-      const res = await fetch("/api/ngo/update", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(formData),
-      });
-      if (!res.ok) throw new Error("Failed to update NGO");
+      await api.put("/api/ngo/update", formData);
       toast({ title: "Profile Updated", description: "Changes saved successfully!" });
       setEditing(false);
       refreshNGO();

@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { api } from "@/services/api";
 
 interface NGO {
   _id: string;
@@ -25,10 +26,8 @@ export const NGOProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchNGO = async () => {
     try {
-      const res = await fetch("/api/ngo/me", { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load NGO profile");
-      const data = await res.json();
-      setNGO(data);
+      const res = await api.get("/api/ngo/me");
+      setNGO(res.data);
     } catch (err) {
       console.error("NGO fetch error:", err);
       setNGO(null);

@@ -31,7 +31,9 @@ import ImpactReports from "./pages/admin/ImpactReports";
 // Protect NGO routes
 const NGOProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { user } = useAuth();
-  if (!user || user.role !== "ngo") {
+  const token = localStorage.getItem("token");
+  
+  if (!token || !user || user.role !== "ngo") {
     return <Navigate to="/login" replace />;
   }
   return children;
@@ -40,7 +42,9 @@ const NGOProtectedRoute = ({ children }: { children: JSX.Element }) => {
 // Protect Donor routes
 const DonorProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { user } = useAuth();
-  if (!user || user.role !== "donor") {
+  const token = localStorage.getItem("token");
+  
+  if (!token || !user || user.role !== "donor") {
     return <Navigate to="/login" replace />;
   }
   return children;
@@ -49,7 +53,9 @@ const DonorProtectedRoute = ({ children }: { children: JSX.Element }) => {
 // Protect Admin routes
 const AdminProtectedRoute = ({ children }: { children: JSX.Element }) => {
   const { user } = useAuth();
-  if (!user || user.role !== "admin") {
+  const token = localStorage.getItem("token");
+  
+  if (!token || !user || user.role !== "admin") {
     return <Navigate to="/login" replace />;
   }
   return children;

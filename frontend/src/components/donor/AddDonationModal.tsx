@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { toast } from '@/hooks/use-toast';
-import { CalendarIcon, Upload, X, MapPin } from 'lucide-react';
+import { CalendarIcon, Upload, X, MapPin, Loader2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { donationAPI } from '@/services/api';
 
 const AddDonationModal = ({ isOpen, onClose, onAdd }) => {
   const [formData, setFormData] = useState({
@@ -87,7 +88,7 @@ const AddDonationModal = ({ isOpen, onClose, onAdd }) => {
     e.preventDefault();
     setIsSubmitting(true);
 
-    if (!formData.title || !formData.description || !formData.category || !formData.quantity) {
+    if (!formData.title || !formData.description || !formData.category || !formData.quantity || !formData.location) {
       toast({
         title: "Missing information",
         description: "Please fill in all required fields.",
@@ -107,6 +108,16 @@ const AddDonationModal = ({ isOpen, onClose, onAdd }) => {
       return;
     }
 
+    if (!imageFile) {
+      toast({
+        title: "Image required",
+        description: "Please upload at least one image of the donation.",
+        variant: "destructive",
+      });
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
       const fd = new FormData();
       fd.append("title", formData.title);
@@ -118,18 +129,8 @@ const AddDonationModal = ({ isOpen, onClose, onAdd }) => {
       if (expiryDate) fd.append("expiryDate", expiryDate.toISOString());
       if (imageFile) fd.append("photos", imageFile);
 
-      const res = await fetch("http://localhost:8080/api/donations", {
-        method: "POST",
-        body: fd,
-        credentials: "include",
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Failed to save donation");
-      }
-
-      const savedDonation = await res.json();
+      const response = await donationAPI.createDonation(fd);
+      const savedDonation = response.data;
       onAdd(savedDonation);
 
       toast({
@@ -201,10 +202,10 @@ const AddDonationModal = ({ isOpen, onClose, onAdd }) => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="food">Food</SelectItem>
-                  <SelectItem value="clothes">Clothes</SelectItem>
+                  <SelectItem value="clothing">Clothing</SelectItem>
                   <SelectItem value="education">Education</SelectItem>
                   <SelectItem value="medicine">Medicine</SelectItem>
-                  <SelectItem value="healthcare">Healthcare Gadgets</SelectItem>
+                  <SelectItem value="healthcare">Healthcare</SelectItem>
                   <SelectItem value="electronics">Electronics</SelectItem>
                   <SelectItem value="furniture">Furniture</SelectItem>
                 </SelectContent>
@@ -311,8 +312,15 @@ const AddDonationModal = ({ isOpen, onClose, onAdd }) => {
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Adding...' : 'Add Donation'}
+            <Button type="submit" disabled={isSubmitting} className="bg-[#8ECF8F] hover:bg-[#9EDF9F] text-black">
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Adding...
+                </>
+              ) : (
+                'Add Donation'
+              )}
             </Button>
           </div>
         </form>

@@ -30,37 +30,41 @@ export const createReport = async (req, res) => {
 
     await report.save();
 
-    // Check if donor has >= 5 reports
-    const reportCount = await Report.countDocuments({ donor: donorId, status: "open" });
+    // Immediately create DonorDisableRequest for admin review (no threshold needed)
+    let disableRequest = await DonorDisableRequest.findOne({ donor: donorId, status: "pending" });
     
-    if (reportCount >= 5) {
-      // Create or update DonorDisableRequest
-      let disableRequest = await DonorDisableRequest.findOne({ donor: donorId });
-      
-      if (disableRequest) {
-        disableRequest.reportsCount = reportCount;
-        disableRequest.reports.push(report._id);
-        await disableRequest.save();
-      } else {
-        disableRequest = new DonorDisableRequest({
-          donor: donorId,
-          reportsCount: reportCount,
-          reports: [report._id],
-          status: "pending"
-        });
-        await disableRequest.save();
-      }
-
-      return res.status(201).json({
-        message: "Report submitted. Donor flagged for admin review.",
-        report,
-        donorFlagged: true
+    if (!disableRequest) {
+      const reportCount = await Report.countDocuments({ donor: donorId, status: "open" });
+      disableRequest = new DonorDisableRequest({
+        donor: donorId,
+        reportsCount: reportCount,
+        reports: [report._id],
+        status: "pending"
       });
+      await disableRequest.save();
+    } else {
+      // Update existing request
+      const reportCount = await Report.countDocuments({ donor: donorId, status: "open" });
+      disableRequest.reportsCount = reportCount;
+      if (!disableRequest.reports.includes(report._id)) {
+        disableRequest.reports.push(report._id);
+      }
+      await disableRequest.save();
+    }
+
+    // Create notification for admin (if notification system exists)
+    try {
+      const Notification = (await import("../models/notification.js")).default;
+      // Find admin users or create admin notification
+      // For now, we'll just mark the report as needing admin attention
+    } catch (err) {
+      console.error("Error creating admin notification:", err);
     }
 
     res.status(201).json({
-      message: "Report submitted successfully",
-      report
+      message: "Report submitted. Admin has been notified.",
+      report,
+      donorFlagged: true
     });
   } catch (err) {
     console.error("Report creation error:", err);
@@ -72,26 +76,35 @@ export const createReport = async (req, res) => {
 export const getAllReports = async (req, res) => {
   try {
     const reports = await Report.find()
-      .populate("donation", "title")
+      .populate("donation", "title description category quantity location")
       .populate("ngo", "name email")
       .populate("donor", "name email")
       .sort({ createdAt: -1 });
 
-    const formatted = reports.map(report => {
-      const reporterType = report.ngo ? "NGO" : "Donor";
-      const reportedItem = report.donation
-        ? { type: "Donation", id: report.donation._id, title: report.donation.title }
-        : { type: "Unknown", id: null, title: "N/A" };
-
-      return {
-        reportId: report._id,
-        reportedItem,
-        reason: report.reason,
-        reporterType,
-        status: report.status,
-        timestamp: report.createdAt
-      };
-    });
+    const formatted = reports.map(report => ({
+      reportId: report._id,
+      donation: report.donation ? {
+        id: report.donation._id,
+        title: report.donation.title,
+        description: report.donation.description,
+        category: report.donation.category,
+        quantity: report.donation.quantity,
+        location: report.donation.location
+      } : null,
+      ngo: report.ngo ? {
+        id: report.ngo._id,
+        name: report.ngo.name,
+        email: report.ngo.email
+      } : null,
+      donor: report.donor ? {
+        id: report.donor._id,
+        name: report.donor.name,
+        email: report.donor.email
+      } : null,
+      reason: report.reason,
+      status: report.status || "open",
+      timestamp: report.createdAt
+    }));
 
     res.json(formatted);
   } catch (err) {

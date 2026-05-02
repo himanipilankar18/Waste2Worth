@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import DonationCard from "./DonationCard";
+import DonationCardSkeleton from "./DonationCardSkeleton";
 import { donationAPI } from "@/services/api";
 import DonationDetailModal from "./DonationDetailModal";
 
@@ -39,11 +40,19 @@ const DonationList = () => {
     fetchDonations();
   }, []);
 
-  if (loading) return <p>Loading donations...</p>;
+  if (loading) {
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 container mx-auto px-6">
+        {Array.from({ length: 8 }).map((_, index) => (
+          <DonationCardSkeleton key={index} />
+        ))}
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 container mx-auto px-6">
         {donations.map((donation) => (
           <DonationCard
             key={donation._id}

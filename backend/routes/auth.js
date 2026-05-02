@@ -37,6 +37,20 @@ router.post("/login", loginUser);
 router.get("/me", authMiddleware, async (req, res) => {
   if (!req.user) return res.status(401).json({ message: "Not logged in" });
 
+  // Handle admin user
+  if (req.user.id === "admin" || req.user._id === "admin") {
+    return res.json({
+      user: {
+        id: "admin",
+        name: "Admin",
+        email: "admin@gmail.com",
+        role: "admin",
+        isVerified: true,
+        verificationDoc: null,
+      }
+    });
+  }
+
   res.json({
     user: {
       id: req.user._id,

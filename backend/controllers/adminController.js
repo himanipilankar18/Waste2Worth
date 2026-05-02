@@ -245,3 +245,60 @@ export const rejectDonorDisable = async (req, res) => {
   }
 };
 
+// Disable donor account (from report)
+export const disableDonor = async (req, res) => {
+  try {
+    const { donorId } = req.params;
+
+    const donor = await User.findById(donorId);
+    if (!donor) {
+      return res.status(404).json({ message: "Donor not found" });
+    }
+
+    if (donor.role !== "donor") {
+      return res.status(400).json({ message: "User is not a donor" });
+    }
+
+    // Delete donor account
+    await User.findByIdAndDelete(donorId);
+
+    // Update all related reports to "resolved"
+    await Report.updateMany(
+      { donor: donorId },
+      { status: "resolved" }
+    );
+
+    // Update DonorDisableRequest
+    const disableRequest = await DonorDisableRequest.findOne({ donor: donorId });
+    if (disableRequest) {
+      disableRequest.status = "approved";
+      await disableRequest.save();
+    }
+
+    res.json({ message: "Donor account disabled and removed successfully" });
+  } catch (err) {
+    console.error("Error disabling donor:", err);
+    res.status(500).json({ message: "Failed to disable donor" });
+  }
+};
+
+// Ignore/Mark report as valid (admin reviewed and decided it's not serious)
+export const ignoreReport = async (req, res) => {
+  try {
+    const { reportId } = req.params;
+
+    const report = await Report.findById(reportId);
+    if (!report) {
+      return res.status(404).json({ message: "Report not found" });
+    }
+
+    report.status = "ignored";
+    await report.save();
+
+    res.json({ message: "Report marked as ignored", report });
+  } catch (err) {
+    console.error("Error ignoring report:", err);
+    res.status(500).json({ message: "Failed to ignore report" });
+  }
+};
+

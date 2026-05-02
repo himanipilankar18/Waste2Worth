@@ -1,8 +1,6 @@
-import { Card, CardHeader, CardContent, CardFooter } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, Package, Calendar, User, AlertTriangle, CheckCircle2, HandHeart, MessageSquare, Flag, Truck } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useState } from "react";
 
 interface DonationCardProps {
   donation: {
@@ -66,189 +64,130 @@ const DonationCard = ({
     claimedBy,
   } = donation;
 
-  const canPickup = status === "claimed";
-  const canDeliver = status === "picked_up";
-
-  // Resolve human-readable address if location looks like lat,lng
-  const [resolvedAddress, setResolvedAddress] = useState<string | null>(null);
-  useEffect(() => {
-    const addr = location?.trim?.() || "";
-    const coordMatch = /^\s*-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/.test(addr);
-    if (!coordMatch) {
-      setResolvedAddress(addr || "Address unavailable");
-      return;
-    }
-    const [latStr, lngStr] = addr.split(",");
-    const lat = Number(latStr);
-    const lon = Number(lngStr);
-    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`, {
-      headers: { Accept: "application/json" },
-    })
-      .then((r) => r.json())
-      .then((data) => setResolvedAddress(data?.display_name || addr))
-      .catch(() => setResolvedAddress(addr));
-  }, [location]);
-
+  // Get image URL - prioritize imageUrl field
   const displayImage = donation.imageUrl || (donation.photos && donation.photos.length > 0 ? donation.photos[0] : undefined);
+  const imageUrl = displayImage?.startsWith('http') ? displayImage : (displayImage ? `${import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080'}${displayImage}` : undefined);
+  
+  const [imageLoading, setImageLoading] = useState(true);
 
-  const handleCardClick = (e: React.MouseEvent) => {
-    // Don't trigger if clicking on buttons or interactive elements
-    if ((e.target as HTMLElement).closest('button')) return;
-    onOpen?.();
+  // Extract city from address
+  const getCity = () => {
+    const addr = location || '';
+    if (!addr) return 'Location not specified';
+    
+    // If it's coordinates, return as is
+    if (/^\s*-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/.test(addr)) {
+      return 'Location on map';
+    }
+    
+    // Try to extract city from address string
+    const parts = addr.split(',');
+    if (parts.length > 1) {
+      // Usually city is second to last or last part
+      return parts[parts.length - 2]?.trim() || parts[parts.length - 1]?.trim() || addr;
+    }
+    return addr;
+  };
+
+  // Check if donation is expiring soon
+  const isExpiringSoon = () => {
+    if (!expiryDate || status !== "available") return false;
+    const isFoodOrMedicine = category === "food" || category === "medicine";
+    if (!isFoodOrMedicine) return false;
+    const expiry = new Date(expiryDate);
+    const twoDaysFromNow = new Date();
+    twoDaysFromNow.setDate(twoDaysFromNow.getDate() + 2);
+    return expiry <= twoDaysFromNow && expiry > new Date();
+  };
+
+  // Status badge styling with new color scheme
+  const getStatusBadge = () => {
+    if (status === "available") {
+      return (
+        <span className="px-2 py-0.5 rounded-full text-xs border border-[#8ECF8F]/40 bg-[#8ECF8F]/15 text-[#8ECF8F]">
+          {status.replace("_", " ")}
+        </span>
+      );
+    }
+    if (status === "claimed") {
+      return (
+        <span className="px-2 py-0.5 rounded-full text-xs border border-[#D4A44C]/40 bg-[#D4A44C]/15 text-[#D4A44C]">
+          {status.replace("_", " ")}
+        </span>
+      );
+    }
+    if (status === "delivered" || status === "picked_up") {
+      return (
+        <span className="px-2 py-0.5 rounded-full text-xs border border-[#4C9ED4]/40 bg-[#4C9ED4]/15 text-[#4C9ED4]">
+          {status.replace("_", " ")}
+        </span>
+      );
+    }
+    return (
+      <span className="px-2 py-0.5 rounded-full text-xs border border-[#8ECF8F]/40 bg-[#8ECF8F]/15 text-[#8ECF8F]">
+        {status.replace("_", " ")}
+      </span>
+    );
   };
 
   return (
-    <Card
-      onClick={onOpen ? handleCardClick : undefined}
-      className={`shadow-sm hover:shadow-md hover:scale-[1.01] transition duration-200 rounded-lg overflow-hidden border border-border bg-card ${onOpen ? 'cursor-pointer' : ''}`}
-    >
-      {/* Image */}
-      {displayImage ? (
-        <img src={displayImage} alt={title} className="w-full h-48 object-cover rounded-lg" />
+    <div className="bg-[#171A1C] border border-[#262C35] rounded-xl shadow-md hover:shadow-lg hover:translate-y-1 transition-all duration-200 flex flex-col overflow-hidden h-full">
+      {/* Image thumbnail */}
+      {imageUrl ? (
+        <div className="w-full h-40 overflow-hidden rounded-t-xl relative">
+          {imageLoading && (
+            <Skeleton className="absolute inset-0 w-full h-full" />
+          )}
+          <img
+            src={imageUrl}
+            alt={title}
+            className={`w-full h-full object-cover transition-opacity duration-300 ${imageLoading ? 'opacity-0' : 'opacity-100'}`}
+            onLoad={() => setImageLoading(false)}
+            onError={() => setImageLoading(false)}
+          />
+        </div>
       ) : (
-        <div className="w-full h-48 bg-muted flex items-center justify-center text-muted-foreground text-sm rounded-lg">
-          No Image Available
+        <div className="w-full h-40 bg-[#111315] flex items-center justify-center rounded-t-xl">
+          <span className="text-xs text-[#94A0AF]">No Image</span>
         </div>
       )}
 
-      <CardHeader className="px-4 pt-4 pb-2">
-        <div className="flex justify-between items-center">
-          <div className="text-xl font-semibold text-foreground">{title}</div>
-          <Badge variant="outline" className="capitalize">
+      <div className="flex flex-col justify-between h-full p-3">
+        {/* Title */}
+        <h3 className="text-sm font-medium text-[#ECECEC] line-clamp-2 mb-2">{title}</h3>
+        
+        {/* Chips Row */}
+        <div className="flex gap-2 flex-wrap mb-2">
+          <span className="px-2 py-0.5 rounded-full text-xs bg-[#171A1C] border border-[#262C35] text-[#94A0AF] capitalize">
             {category}
-          </Badge>
-        </div>
-      </CardHeader>
-
-      <CardContent className="px-4 py-2 space-y-2 text-muted-foreground text-sm">
-        <p>{description}</p>
-
-        <div className="flex items-center gap-2 text-sm">
-          <Package className="w-4 h-4 text-primary" /> {quantity} items
+          </span>
+          {getStatusBadge()}
+          {isExpiringSoon() && (
+            <span className="px-2 py-0.5 rounded-full text-xs border border-red-500/40 bg-red-500/15 text-red-500 font-medium">
+              Expiring Soon
+            </span>
+          )}
         </div>
 
-        {expiryDate && (
-          <div className="flex items-center gap-2 text-sm">
-            <Calendar className="w-4 h-4 text-primary" />
-            Expires on {expiryDate.toLocaleDateString()}
-          </div>
-        )}
+        {/* City */}
+        <p className="text-xs text-[#94A0AF] mb-3">{getCity()}</p>
 
-        <div className="flex items-center gap-2 text-sm">
-          <MapPin className="w-4 h-4 text-primary" /> {resolvedAddress || location}
+        {/* Bottom section with button */}
+        <div className="mt-auto">
+          <Button
+            onClick={(e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              onOpen?.();
+            }}
+            className="w-full bg-[#8ECF8F] hover:bg-[#9EDF9F] text-black py-2 rounded-xl text-sm font-medium transition"
+          >
+            View Details
+          </Button>
+          {children}
         </div>
-
-        {donorName && (
-          <div className="flex items-center gap-2 text-sm">
-            <User className="w-4 h-4 text-primary" /> Donor: {donorName}
-          </div>
-        )}
-
-        {claimedBy && (
-          <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400 font-medium">
-            <CheckCircle2 className="w-4 h-4" /> Claimed by: {claimedBy}
-          </div>
-        )}
-      </CardContent>
-
-      <CardFooter className="px-4 pb-4 flex flex-col gap-2">
-        <Badge
-          variant={
-            status === "available"
-              ? "secondary"
-              : status === "claimed"
-              ? "default"
-              : status === "picked_up"
-              ? "default"
-              : status === "delivered"
-              ? "outline"
-              : "secondary"
-          }
-          className="w-fit capitalize"
-        >
-          {status.replace("_", " ")}
-        </Badge>
-
-        {/* Claim flow */}
-        {showClaimButton && (
-          <>
-            {isClaimed || status !== "available" ? (
-              <Button variant="outline" disabled className="w-full">
-                <CheckCircle2 className="w-4 h-4 mr-2" />
-                {status === "available" ? "Already Claimed" : status.replace("_", " ")}
-              </Button>
-            ) : !isNgoVerified ? (
-              <Button variant="outline" disabled className="w-full">
-                <AlertTriangle className="w-4 h-4 mr-2" />
-                Not Verified
-              </Button>
-            ) : (
-              <Button
-                onClick={() => onClaim?.(donation.id)}
-                variant="trust"
-                className="w-full shadow-trust hover:shadow-trust-hover"
-              >
-                <HandHeart className="w-4 h-4 mr-2" />
-                Claim Donation
-              </Button>
-            )}
-          </>
-        )}
-
-        {/* NEW: NGO logistics actions */}
-        {showNGOActions && (
-          <div className="flex flex-col gap-2">
-            {/* Pickup / Delivery flow */}
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                disabled={!canPickup}
-                onClick={() => onOpenPickupProof?.(donation.id)}
-              >
-                <Truck className="w-4 h-4 mr-2" />
-                Confirm Pickup
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1"
-                disabled={!canDeliver}
-                onClick={() => onOpenDeliveryProof?.(donation.id)}
-              >
-                <CheckCircle2 className="w-4 h-4 mr-2" />
-                Mark Delivered
-              </Button>
-            </div>
-
-            {/* Feedback / Report */}
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onGiveFeedback?.(donation.id)}
-                className="flex-1"
-              >
-                <MessageSquare className="w-4 h-4 mr-2" />
-                Give Feedback
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => onReport?.(donation.id)}
-                className="flex-1"
-              >
-                <Flag className="w-4 h-4 mr-2" />
-                Report
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {children}
-      </CardFooter>
-    </Card>
+      </div>
+    </div>
   );
 };
 

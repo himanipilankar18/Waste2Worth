@@ -7,6 +7,7 @@ import {
   getDonations,
   getDonationById,
   getMyDonations,
+  getClaimedDonations,
   updateDonation,
   deleteDonation,
   claimDonation,
@@ -60,6 +61,7 @@ router.post("/", authMiddleware, uploadDonations.array("photos", 5), createDonat
 // Read donations
 router.get("/", getDonations);
 router.get("/mine", authMiddleware, getMyDonations);
+router.get("/claimed", authMiddleware, getClaimedDonations);
 router.get("/:id", optionalAuth, getDonationById);
 
 // Update / delete

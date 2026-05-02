@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth, UserRole } from '@/contexts/AuthContext';
+import { api } from '@/services/api';
 import { toast } from '@/hooks/use-toast';
 import { Recycle, Loader2, Upload } from 'lucide-react';
 
@@ -62,15 +63,9 @@ const Register = () => {
       data.append('phone', phone);
       if (verificationDoc) data.append('verificationDoc', verificationDoc);
   
-      const response = await fetch('http://localhost:8080/auth/register', {
-        method: 'POST',
-        body: data,
-        credentials: 'include', // ✅ important for httpOnly cookie
+      const response = await api.post('/auth/register', data, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
-  
-      const result = await response.json();
-  
-      if (!response.ok) throw new Error(result.message || 'Registration failed');
   
       toast({
         title: 'Registration successful!',
@@ -84,7 +79,7 @@ const Register = () => {
     } catch (err: any) {
       toast({
         title: 'Registration failed',
-        description: err.message,
+        description: err.response?.data?.message || err.message,
         variant: 'destructive',
       });
     } finally {
@@ -191,7 +186,6 @@ const Register = () => {
                   <SelectContent>
                     <SelectItem value="donor">Donor (Individual/Organization)</SelectItem>
                     <SelectItem value="ngo">NGO (Non-Profit Organization)</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

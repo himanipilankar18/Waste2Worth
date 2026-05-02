@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { adminAPI } from "@/services/api";
 import { toast } from "@/hooks/use-toast";
 import DonationCard from "@/components/shared/DonationCard";
+import DonationCardSkeleton from "@/components/shared/DonationCardSkeleton";
 import { Package } from "lucide-react";
 
 const Donations = () => {
@@ -34,7 +35,7 @@ const Donations = () => {
   const API_BASE_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-6 py-8 mb-8">
       <div className="mb-8">
         <h1 className="text-4xl font-bold text-foreground mb-2 font-heading">
           All Donations
@@ -45,9 +46,11 @@ const Donations = () => {
       </div>
 
       {loading ? (
-        <p className="text-center text-muted-foreground mt-10 font-body">
-          Loading donations...
-        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 container mx-auto px-6">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <DonationCardSkeleton key={index} />
+          ))}
+        </div>
       ) : donations.length === 0 ? (
         <div className="text-center py-20">
           <Package className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -56,7 +59,7 @@ const Donations = () => {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 container mx-auto px-6">
           {donations.map((donation) => {
             const photoUrl =
               donation.photos && donation.photos.length > 0

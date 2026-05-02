@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
 interface ModalUploadProofProps {
@@ -24,6 +24,7 @@ const ModalUploadProof = ({ isOpen, title, loading, onClose, onSubmit }: ModalUp
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>Upload proof images to confirm the action</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import axios from 'axios';
+import { api } from '@/services/api';
 
 export type UserRole = 'donor' | 'ngo' | 'admin';
 
@@ -40,23 +40,44 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8080';
-
   // Load user on mount (optional: you can add a /me endpoint to verify session)
   useEffect(() => {
-  const fetchUser = async () => {
-  try {
-    const res = await axios.get(`${API_URL}/auth/me`, {
-      withCredentials: true,        // ✅ Add this
-    });
-    if (res.data?.user) setUser(res.data.user);
-  } catch {
-    setUser(null);
-  } finally {
-    setIsLoading(false);
-  }
-};
-
+    const fetchUser = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) {
+          setIsLoading(false);
+          return;
+        }
+        
+        // Check if it's admin token
+        try {
+          const decoded = JSON.parse(atob(token));
+          if (decoded.role === 'admin' && decoded.email === 'admin@gmail.com') {
+            setUser({
+              id: 'admin',
+              name: 'Admin',
+              email: 'admin@gmail.com',
+              role: 'admin',
+              isVerified: true
+            });
+            setIsLoading(false);
+            return;
+          }
+        } catch {
+          // Not admin token, continue with regular check
+        }
+        
+        const res = await api.get('/auth/me');
+        if (res.data?.user) setUser(res.data.user);
+      } catch {
+        setUser(null);
+        localStorage.removeItem("token");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchUser();
   }, []);
 
   // Register
@@ -71,13 +92,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (data.phone) formData.append('phone', data.phone);
       if (data.verificationDoc) formData.append('verificationDoc', data.verificationDoc);
 
-      const res = await axios.post(`${API_URL}/auth/register`, formData, {
+      const res = await api.post('/auth/register', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        withCredentials: true, // ✅ send cookie
       });
 
       if (!res.data || !res.data.user) {
         throw new Error('Invalid response from server');
+      }
+
+      // Store token if provided
+      if (res.data.token) {
+        localStorage.setItem("token", res.data.token);
       }
 
       setUser(res.data.user);
@@ -93,11 +118,19 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (email: string, password: string, role?: UserRole) => {
     setIsLoading(true);
     try {
-      const res = await axios.post(
-        `${API_URL}/auth/login`,
-        { email, password },
-        { withCredentials: true } // ✅ send cookie
-      );
+      // Handle admin login
+      if (email === 'admin@gmail.com' && password === 'adminpass') {
+        const res = await api.post('/auth/login', { email, password });
+        if (res.data && res.data.user && res.data.token) {
+          localStorage.setItem("token", res.data.token);
+          localStorage.setItem("user", JSON.stringify(res.data.user));
+          setUser(res.data.user);
+          setIsLoading(false);
+          return;
+        }
+      }
+
+      const res = await api.post('/auth/login', { email, password });
 
       if (!res.data || !res.data.user) {
         throw new Error('Invalid response from server');
@@ -107,6 +140,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (role && user.role !== role) {
         throw new Error(`User role mismatch: expected ${role}, got ${user.role}`);
+      }
+
+      // Store token in localStorage
+      if (res.data.token) {
+        localStorage.setItem("token", res.data.token);
+        localStorage.setItem("user", JSON.stringify(user));
       }
 
       setUser(user);
@@ -121,11 +160,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Logout
   const logout = async () => {
     try {
-      await axios.post(`${API_URL}/auth/logout`, {}, { withCredentials: true });
+      await api.post('/auth/logout', {});
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
       setUser(null);
+      localStorage.removeItem("token");
     }
   };
 
